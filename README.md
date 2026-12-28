@@ -8,13 +8,26 @@
 
 High-performance native MUSA C++ (`mp_31`) training, legal `fp16x6` Ozaki FP32 + FP64 inference, 4-bank MTGPU MIR register recoloring, and GPU-resident molecular dynamics engine for **DPA4C Nano** interatomic potentials on **Moore Threads MTT S5000** (`v19`).
 
-> **3rd Place Overall** — *DPA × Moore Threads MTT S5000 Accelerated Materials Science Challenge* (Dec 2026).
+> **Third Prize (5th Place Overall)** — *DPA × Moore Threads MTT S5000 Accelerated Materials Science Challenge* (AISI × Moore Threads, Dec 2026 · 273 participating accounts, 1,949 submissions).
 
 ---
 
 ## Highlights & Verified Official Speedups
 
-Evaluated on a single **Moore Threads MTT S5000** GPU (`mp_31`, offline whitebox build from source with **644/644 kernels verified zero register spill** and zero prebuilt binaries):
+Evaluated on **Moore Threads MTT S5000** (`mp_31`, offline whitebox build from source with **644/644 kernels verified zero register spill** and zero prebuilt binaries, submission `#174184`):
+
+### Official 50-Card Hidden Split-B Final Leaderboard (Revised 2026-12-24)
+
+Geometric mean across **50 independent physical MTT S5000 GPUs** under the official randomized pre/post-baseline sandwich protocol (`A_pre → 50 candidates → A_post`, 100% OCI rollback, hidden `test-B` up to 16,384 atoms):
+
+| Category | Official 50-Card Split-B Result | Notes |
+| --- | ---: | --- |
+| **Final Rank & Award** | **#5 Overall (Third Prize)** | 50-card rank range `#5–6` · cross-card `CV = 2.19%` |
+| **Combined (`S_total`)** | **`139.28x`** | `√(S_train × S_infer)` geometric mean across 50 independent GPUs |
+| **Training (`S_train`)** | **`606.99x`** | Official standardized hidden training benchmark (`A01` / `A08` / `G06`) |
+| **Inference & MD (`S_infer`)** | **`31.96x`** | 9 hidden `test-B` configurations (`A01`/`A08`/`G06` × `S`/`M`/`L`), L1–L4 gates passed |
+
+### Official Public Split-A Breakdown
 
 | Category | Official Public Split-A Result | Breakdown |
 | --- | ---: | --- |
