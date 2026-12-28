@@ -1,0 +1,52 @@
+# Python caches & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+.venv/
+venv/
+
+# Compiled binaries & GPU caches
+*.so
+*.o
+*.a
+*.mubin
+*.cubin
+*.ptx
+*.ll
+*.bc
+*.deb
+triton_cache/
+
+# Model weights, datasets, trajectories, and run outputs
+*.pt
+*.pth
+*.pt2
+*.pb
+*.ckpt
+*.npz
+*.npy
+*.extxyz
+*.xyz
+*.lammpstrj
+*.csv
+*.log
+lcurve.out
+work/
+outputs/
+runs/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+.env
+.env.*

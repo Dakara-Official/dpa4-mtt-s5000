@@ -1,0 +1,52 @@
+# Sanitized Standalone Whitebox Container Template for Moore Threads MTT S5000 (mp_31).
+# Replace BASE_IMAGE with your MUSA 5.2 + PyTorch-MUSA + DeepMD-kit (pt-expt) runtime image.
+#
+# Rebuilds all 6 native .mubin binaries from source and enforces exact 644/644 multi-TU
+# MTGPU .note zero-spill verification (infer_engine 220+203, gpu_md 42, train_engine 35+8+136).
+ARG BASE_IMAGE=musa-pytorch-deepmd:latest
+FROM ${BASE_IMAGE}
+
+# Optional: register the single-task native backend hook in DeepMD-kit pt_expt training.
+COPY opt_src/bench_scripts/install_pt_expt_training.py /tmp/install_pt_expt_training.py
+RUN if [ -f /opt/dpa/runtime/deepmd/pt_expt/train/training.py ]; then \
+      python3 -B /tmp/install_pt_expt_training.py /opt/dpa/runtime/deepmd/pt_expt/train/training.py; \
+    fi && rm -f /tmp/install_pt_expt_training.py
+
+COPY opt_src/infer_engine /opt/dpa-opt/infer_engine
+COPY opt_src/gpu_md /opt/dpa-opt/gpu_md
+COPY opt_src/train_engine /opt/dpa-opt/train_engine
+COPY opt_src/bench_scripts/fetch_musa_sdk.py /tmp/fetch_musa_sdk.py
+COPY opt_src/bench_scripts/audit_mubin_notes.py /tmp/audit_mubin_notes.py
+
+# Compile all 6 native .mubin archives (mp_31) with 4-bank MIR register recoloring & zero-spill audit.
+RUN export TORCH_MUSA_ARCH_LIST=31 ENABLE_COMPILE_FP64=1 DPA4C_REQUIRE_ZERO_SPILL=1 \
+           PATH=/usr/local/musa/bin:/opt/dpa-fast/musa/bin:${PATH} \
+    && if [ ! -x /usr/local/musa/bin/mcc ]; then \
+         python3 /tmp/fetch_musa_sdk.py /tmp/dpa_musa_sdk \
+         && export MUSA_TOOLKIT_ROOT=/tmp/dpa_musa_sdk/usr/local/musa-5.2 \
+         && export DPA4C_MCC=/tmp/dpa_musa_sdk/usr/local/musa-5.2/bin/mcc \
+         && export PATH=/tmp/dpa_musa_sdk/usr/local/musa-5.2/bin:${PATH}; \
+       fi \
+    && bash /opt/dpa-opt/infer_engine/cand_musa_src/build_mubin.sh \
+    && bash /opt/dpa-opt/train_engine/musa_src/build_train_mubin.sh \
+    && bash /opt/dpa-opt/gpu_md/musa_src/build_md_mubin.sh \
+    && python3 /tmp/audit_mubin_notes.py --root /opt/dpa-opt \
+    && rm -rf /tmp/dpa_musa_sdk /tmp/fetch_musa_sdk.py /tmp/audit_mubin_notes.py \
+    && python3 -m compileall -q /opt/dpa-opt
+
+ENV TORCH_ALLOW_TF32_MUBLAS_OVERRIDE=0 \
+    TORCH_USE_MUSA_DOUBLE_CAST=0 \
+    TRITON_F32_DEFAULT=ieee \
+    TORCH_LOGS=-all \
+    MUBLAS_WORKSPACE_CONFIG=:4096:8 \
+    DP_BACKEND=pt-expt \
+    DP_CUDA_INFER=0 \
+    DP_AMP_INFER=0 \
+    DP_TF32_INFER=0 \
+    DPA4C_RELEASE_OFFLINE=1 \
+    OMP_NUM_THREADS=6 \
+    MKL_NUM_THREADS=6 \
+    OPENBLAS_NUM_THREADS=6 \
+    PYTHONPATH=/opt/dpa-opt:${PYTHONPATH}
+
+WORKDIR /opt/dpa4-mtt-s5000
